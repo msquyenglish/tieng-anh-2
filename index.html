@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ôn Tập Tiếng Anh 2 - First Friends</title>
+    
+    <!-- React & Babel -->
+    <script src="https://unpkg.com/react@18/umd/react.development.js" crossorigin></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js" crossorigin></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Google Fonts: Baloo 2 -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@400;600;700;800&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#1A5276', /* Xanh đậm */
+                        accent: '#F1C40F',  /* Vàng đậm */
+                        pinky: '#C0392B',   /* Hồng đậm */
+                        bglight: '#f0f9ff'
+                    },
+                    fontFamily: {
+                        'baloo': ['"Baloo 2"', 'cursive'],
+                    }
+                }
+            }
+        }
+    </script>
+    
+    <style>
+        body {
+            font-family: 'Baloo 2', cursive;
+            background-color: #f0f9ff;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+        
+        .rounded-card { border-radius: 1.5rem; }
+        
+        .bubble-btn {
+            transition: all 0.1s cubic-bezier(0.4, 0, 0.2, 1);
+            box-shadow: 0 6px 0 rgba(0,0,0,0.2);
+        }
+        .bubble-btn:active {
+            transform: translateY(6px);
+            box-shadow: 0 0px 0 rgba(0,0,0,0.2);
+        }
+
+        /* Animation cho sticker phản hồi */
+        @keyframes popIn {
+            0% { transform: scale(0.5); opacity: 0; }
+            70% { transform: scale(1.1); opacity: 1; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        .sticker-anim {
+            animation: popIn 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+        }
+
+        /* Cấu hình MathJax ẩn (nếu sau này cần mở rộng) */
+        .math-content { display: inline-block; }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect, useRef } = React;
+
+        // --- BỘ DỮ LIỆU CÂU HỎI ---
+        const allQuestions = [
+            // UNIT 2: OUR SCHOOL
+            { id: 1, unit: 2, type: 'mc', level: 'NB', q: 'Nhìn hình giáo viên: "Who is this?"', options: ["A. She's a teacher", "B. He's a teacher", "C. It's a friend", "D. It's a school bus"], answer: "A. She's a teacher" },
+            { id: 2, unit: 2, type: 'fill', level: 'NB', q: 'Điền chữ còn thiếu vào chỗ trống:\n"This is my s_ _ _ _ _ bus."', answer: 'school' },
+            { id: 3, unit: 2, type: 'match', level: 'NB', q: 'Ghép chữ "Sandbox" với hình đúng:', target: 'Sandbox', matchOptions: [{text: '🏫 Trường học', isCorrect: false}, {text: '🏖️ Bãi cát', isCorrect: true}, {text: '👩‍🏫 Cô giáo', isCorrect: false}, {text: '🚌 Xe buýt', isCorrect: false}] },
+            { id: 4, unit: 2, type: 'mc', level: 'TH', q: 'Từ nào khác loại?', options: ["A. Teacher", "B. Friend", "C. Five", "D. Student"], answer: "C. Five" },
+            { id: 5, unit: 2, type: 'fill', level: 'VD', q: 'Sắp xếp thành câu hoàn chỉnh:\n"this / What / is / ?"', answer: 'What is this?' },
+            { id: 6, unit: 2, type: 'mc', level: 'NB', q: 'What is this? (Hình cái bập bênh)', options: ["A. Seesaw", "B. Sandbox", "C. Playground", "D. School bus"], answer: "A. Seesaw" },
+            { id: 7, unit: 2, type: 'fill', level: 'TH', q: 'Hoàn thành từ:\nWe play in the p_ _ _ground.', answer: 'play' },
+            { id: 8, unit: 2, type: 'match', level: 'NB', q: 'Ghép chữ "Music room" với nghĩa đúng:', target: 'Music room', matchOptions: [{text: '🎵 Phòng âm nhạc', isCorrect: true}, {text: '⚽ Sân chơi', isCorrect: false}, {text: '📖 Thư viện', isCorrect: false}, {text: '🥪 Căn tin', isCorrect: false}] },
+            { id: 9, unit: 2, type: 'mc', level: 'TH', q: 'Who is this? (Hình học sinh nam)', options: ["A. He's a friend", "B. She's a friend", "C. He's a teacher", "D. She's a teacher"], answer: "A. He's a friend" },
+            { id: 10, unit: 2, type: 'fill', level: 'VD', q: 'Sắp xếp câu:\n"is / a / It / seesaw / ."', answer: 'It is a seesaw.' },
+
+            // UNIT 4: I CAN...
+            { id: 11, unit: 4, type: 'mc', level: 'NB', q: 'Nhìn hình đang nhảy: "I can..."', options: ["A. Sing", "B. Jump", "C. Run", "D. Kick"], answer: "B. Jump" },
+            { id: 12, unit: 4, type: 'match', level: 'NB', q: 'Ghép chữ "Climb" với hình đúng:', target: 'Climb', matchOptions: [{text: '🏃 Chạy bộ', isCorrect: false}, {text: '🐈 Con mèo leo cây', isCorrect: true}, {text: '🎤 Hát', isCorrect: false}, {text: '⚽ Đá bóng', isCorrect: false}] },
+            { id: 13, unit: 4, type: 'fill', level: 'TH', q: 'Điền từ còn thiếu:\n"Can you catch? Yes, I _ _ _."', answer: 'can' },
+            { id: 14, unit: 4, type: 'mc', level: 'VD', q: 'Chọn câu viết ĐÚNG ngữ pháp:', options: ["A. I can singing", "B. I can sing", "C. I sing can", "D. I can a sing"], answer: "B. I can sing" },
+            { id: 15, unit: 4, type: 'fill', level: 'VD', q: 'Hoàn thành từ:\n"I have a ball. I can th_ _w it."', answer: 'throw' },
+            { id: 16, unit: 4, type: 'mc', level: 'NB', q: 'Nhìn hình bé đang vẽ: "I can..."', options: ["A. Draw", "B. Run", "C. Climb", "D. Throw"], answer: "A. Draw" },
+            { id: 17, unit: 4, type: 'match', level: 'TH', q: 'Ghép từ có âm "th" với hình đúng:', target: 'Âm /th/', matchOptions: [{text: '🐟 Fish', isCorrect: false}, {text: '👍 Thumb', isCorrect: true}, {text: '🐑 Sheep', isCorrect: false}, {text: '🐈 Cat', isCorrect: false}] },
+            { id: 18, unit: 4, type: 'fill', level: 'TH', q: 'Điền chữ còn thiếu:\n"I can k_ _k the ball."', answer: 'kick' },
+            { id: 19, unit: 4, type: 'mc', level: 'TH', q: 'Can you draw? (Nhìn hình bé lắc đầu)', options: ["A. Yes, I can", "B. No, I can't", "C. I can sing", "D. I can jump"], answer: "B. No, I can't" },
+            { id: 20, unit: 4, type: 'fill', level: 'VD', q: 'Sắp xếp câu:\n"can / jump / I / ."', answer: 'I can jump.' }
+        ];
+
+        const units = [
+            { id: 1, name: "Hello", icon: "👋" },
+            { id: 2, name: "Our School", icon: "🏫" },
+            { id: 3, name: "My Friends", icon: "👫" },
+            { id: 4, name: "I can...", icon: "⚽" },
+            { id: 5, name: "My Home", icon: "🏠" },
+            { id: 6, name: "My Room", icon: "🛏️" },
+            { id: 7, name: "On Holiday", icon: "🏖️" },
+            { id: 8, name: "Mealtime", icon: "🍎" },
+            { id: 9, name: "Circus Fun", icon: "🤡" },
+            { id: 10, name: "Jobs", icon: "👩‍⚕️" }
+        ];
+
+        function App() {
+            const [view, setView] = useState('home'); // 'home', 'quiz', 'result'
+            const [questions, setQuestions] = useState([]);
+            const [currentIndex, setCurrentIndex] = useState(0);
+            const [score, setScore] = useState(0);
+            const [feedback, setFeedback] = useState(null); // 'correct' | 'wrong'
+            const [inputValue, setInputValue] = useState('');
+
+            // Thêm state cho việc lưu điểm
+            const [studentName, setStudentName] = useState('');
+            const [studentClass, setStudentClass] = useState('');
+            const [isSubmitting, setIsSubmitting] = useState(false);
+            const [submitSuccess, setSubmitSuccess] = useState(false);
+
+            // Khởi tạo bài học
+            const startQuiz = (unitId = null) => {
+                // Kiểm tra xem đã nhập tên và lớp chưa
+                if (!studentName.trim() || !studentClass.trim()) {
+                    alert('Em hãy nhập đầy đủ Tên và Lớp ở khung bên trên trước khi bắt đầu làm bài nhé!');
+                    return;
+                }
+
+                let pool = unitId 
+                    ? allQuestions.filter(q => q.unit === unitId)
+                    : [...allQuestions];
+                
+                // Trộn ngẫu nhiên và lấy 10 câu (nếu pool lớn hơn 10)
+                let selectedQuestions = pool.sort(() => 0.5 - Math.random()).slice(0, 10);
+                
+                // Nếu unit chưa có câu hỏi (ví dụ Unit 1,3,5...), tạo câu hỏi mẫu tạm
+                if (selectedQuestions.length === 0) {
+                    alert(`Unit ${unitId} đang được cập nhật câu hỏi. Hệ thống sẽ chọn ngẫu nhiên từ các Unit khác nhé!`);
+                    selectedQuestions = [...allQuestions].sort(() => 0.5 - Math.random()).slice(0, 10);
+                }
+
+                setQuestions(selectedQuestions);
+                setCurrentIndex(0);
+                setScore(0);
+                setView('quiz');
+                setFeedback(null);
+            setInputValue('');
+            
+            // Reset form lưu điểm
+            setSubmitSuccess(false);
+            setIsSubmitting(false);
+            // Lưu ý: Không reset studentName và studentClass ở đây nữa để giữ lại tên đến cuối bài
+        };
+
+        // Xử lý kiểm tra đáp án
+            const handleAnswer = (userAnswer, isMatchCorrect = null) => {
+                if (feedback) return; // Khóa click khi đang hiện feedback
+
+                const currentQ = questions[currentIndex];
+                let isCorrect = false;
+
+                if (currentQ.type === 'match') {
+                    isCorrect = isMatchCorrect;
+                } else {
+                    // Chuẩn hóa chuỗi trước khi so sánh
+                    const cleanUser = userAnswer.toLowerCase().trim().replace(/\s+/g, ' ');
+                    const cleanAns = currentQ.answer.toLowerCase().trim().replace(/\s+/g, ' ');
+                    isCorrect = (cleanUser === cleanAns);
+                }
+
+                if (isCorrect) {
+                    setScore(s => s + 1);
+                    setFeedback('correct');
+                } else {
+                    setFeedback('wrong');
+                }
+
+                // Tự động chuyển câu sau 2 giây
+                setTimeout(() => {
+                    if (currentIndex < questions.length - 1) {
+                        setCurrentIndex(c => c + 1);
+                        setFeedback(null);
+                        setInputValue('');
+                    } else {
+                        setView('result');
+                    }
+                }, 2000);
+            };
+
+            // GIAO DIỆN TRANG CHỦ
+            if (view === 'home') {
+                return (
+                    <div className="min-h-screen p-4 md:p-8 flex flex-col items-center justify-center">
+                        <header className="text-center mb-8 mt-8">
+                            <h1 className="text-5xl md:text-6xl font-extrabold text-primary mb-4 drop-shadow-md">
+                                English Adventure 2
+                            </h1>
+                            <p className="text-2xl text-pinky font-bold">Bé vui học Tiếng Anh mỗi ngày! 🎈</p>
+                        </header>
+
+                        {/* KHU VỰC NHẬP TÊN VÀ LỚP (CHUYỂN RA TRANG CHỦ) */}
+                        <div className="bg-white p-6 rounded-card shadow-lg mb-8 w-full max-w-md border-4 border-accent">
+                            <h3 className="text-2xl font-bold text-primary mb-4 text-center">Thông tin của em</h3>
+                            <div className="flex flex-col gap-4">
+                                <input 
+                                    type="text" 
+                                    placeholder="Tên của em (VD: Lan Anh)" 
+                                    value={studentName}
+                                    onChange={(e) => setStudentName(e.target.value)}
+                                    className="w-full text-xl p-3 border-2 border-primary rounded-xl text-center focus:outline-none focus:bg-blue-50 text-primary font-bold"
+                                />
+                                <input 
+                                    type="text" 
+                                    placeholder="Lớp (VD: 2A)" 
+                                    value={studentClass}
+                                    onChange={(e) => setStudentClass(e.target.value)}
+                                    className="w-full text-xl p-3 border-2 border-primary rounded-xl text-center focus:outline-none focus:bg-blue-50 text-primary font-bold"
+                                />
+                            </div>
+                        </div>
+
+                        <button 
+                            onClick={() => startQuiz()}
+                            className="bg-accent text-primary text-3xl font-extrabold px-10 py-5 rounded-full bubble-btn mb-12 hover:scale-105 active:scale-95"
+                        >
+                            🚀 Bắt đầu học ngay
+                        </button>
+
+                        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-6 w-full max-w-5xl px-2">
+                            {units.map(unit => (
+                                <button 
+                                    key={unit.id}
+                                    onClick={() => startQuiz(unit.id)}
+                                    className="bg-white p-6 rounded-card shadow-lg cursor-pointer hover:-translate-y-2 transition-all border-b-8 border-gray-200 active:border-b-0 active:translate-y-0 flex flex-col items-center"
+                                >
+                                    <div className="text-6xl mb-3">{unit.icon}</div>
+                                    <h3 className="font-extrabold text-primary text-xl">Unit {unit.id}</h3>
+                                    <p className="text-md text-gray-500 font-semibold">{unit.name}</p>
+                                </button>
+                            ))}
+                        </div>
+                    </div>
+                );
+            }
+
+            // GIAO DIỆN LÀM BÀI
+            if (view === 'quiz') {
+                const q = questions[currentIndex];
+                
+                // Xử lý ngắt dòng cho câu hỏi hiển thị đẹp hơn
+                const formattedQuestion = q.q.split('\n').map((line, i) => (
+                    <span key={i}>{line}<br/></span>
+                ));
+
+                return (
+                    <div className="min-h-screen flex flex-col items-center p-4 pt-8">
+                        {/* Thanh tiến độ */}
+                        <div className="w-full max-w-3xl bg-white border-4 border-gray-200 h-8 rounded-full mb-8 overflow-hidden relative shadow-sm">
+                            <div 
+                                className="bg-green-400 h-full transition-all duration-500 ease-out" 
+                                style={{ width: `${((currentIndex + 1) / questions.length) * 100}%` }}
+                            ></div>
+                            <div className="absolute inset-0 flex items-center justify-center font-bold text-gray-700">
+                                Câu {currentIndex + 1} / {questions.length}
+                            </div>
+                        </div>
+
+                        {/* Thẻ câu hỏi */}
+                        <div className="bg-white w-full max-w-3xl p-6 md:p-10 rounded-card shadow-2xl relative border-4 border-primary">
+                            
+                            {/* Nhãn mức độ */}
+                            <div className="absolute -top-5 left-1/2 transform -translate-x-1/2">
+                                <span className={`px-6 py-2 rounded-full text-lg font-bold text-white shadow-md
+                                    ${q.level === 'NB' ? 'bg-green-500' : q.level === 'TH' ? 'bg-accent text-primary' : 'bg-pinky'}
+                                `}>
+                                    {q.level === 'NB' ? '🟢 Nhận biết' : q.level === 'TH' ? '🟡 Thông hiểu' : '🔴 Vận dụng'}
+                                </span>
+                            </div>
+
+                            <h2 className="text-2xl md:text-4xl font-extrabold text-primary mb-10 text-center leading-relaxed mt-4">
+                                {formattedQuestion}
+                            </h2>
+
+                            {/* Render Dạng Trắc nghiệm */}
+                            {q.type === 'mc' && (
+                                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                    {q.options.map((opt, i) => (
+                                        <button
+                                            key={i}
+                                            onClick={() => handleAnswer(opt)}
+                                            className={`text-xl md:text-2xl font-bold p-5 rounded-2xl border-4 text-left transition-all ${
+                                                feedback && opt === q.answer ? 'border-green-500 bg-green-100 text-green-700' : 
+                                                feedback && opt !== q.answer ? 'border-gray-200 bg-gray-50 text-gray-400' : 
+                                                'border-accent hover:bg-yellow-50 text-primary active:scale-95 bubble-btn'
+                                            }`}
+                                            disabled={feedback !== null}
+                                        >
+                                            {opt}
+                                        </button>
+                                    ))}
+                                </div>
+                            )}
+
+                            {/* Render Dạng Điền khuyết */}
+                            {q.type === 'fill' && (
+                                <div className="flex flex-col items-center">
+                                    <input 
+                                        type="text"
+                                        value={inputValue}
+                                        onChange={(e) => setInputValue(e.target.value)}
+                                        onKeyPress={(e) => e.key === 'Enter' && handleAnswer(inputValue)}
+                                        className="text-3xl font-bold border-4 border-accent rounded-2xl p-4 w-full md:w-2/3 text-center focus:outline-none focus:border-primary mb-6 shadow-inner text-primary"
+                                        placeholder="Nhập chữ vào đây..."
+                                        disabled={feedback !== null}
+                                        autoFocus
+                                    />
+                                    <button 
+                                        onClick={() => handleAnswer(inputValue)}
+                                        className="bg-primary text-white text-2xl px-12 py-4 rounded-full bubble-btn font-bold active:scale-95"
+                                        disabled={feedback !== null || !inputValue.trim()}
+                                    >
+                                        Kiểm tra ngay!
+                                    </button>
+                                </div>
+                            )}
+
+                            {/* Render Dạng Ghép nối (Bản đơn giản cho màn hình chạm) */}
+                            {q.type === 'match' && (
+                                <div className="flex flex-col items-center w-full">
+                                    <div className="bg-pinky text-white text-3xl font-bold px-8 py-4 rounded-2xl mb-8 shadow-md border-4 border-white">
+                                        {q.target}
+                                    </div>
+                                    <div className="w-full text-center text-xl text-gray-500 mb-4 font-bold">Hãy chọn cặp đúng ở bên dưới:</div>
+                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4 w-full">
+                                        {q.matchOptions.map((opt, i) => (
+                                            <button 
+                                                key={i}
+                                                onClick={() => handleAnswer('', opt.isCorrect)}
+                                                disabled={feedback !== null}
+                                                className={`text-xl md:text-2xl font-bold p-5 rounded-2xl border-4 transition-all ${
+                                                    feedback && opt.isCorrect ? 'border-green-500 bg-green-100 text-green-700' :
+                                                    feedback && !opt.isCorrect ? 'border-gray-200 bg-gray-50 text-gray-400' :
+                                                    'border-primary text-primary hover:bg-blue-50 bubble-btn'
+                                                }`}
+                                            >
+                                                {opt.text}
+                                            </button>
+                                        ))}
+                                    </div>
+                                </div>
+                            )}
+
+                            {/* Lớp phủ Phản hồi (Stickers) */}
+                            {feedback === 'correct' && (
+                                <div className="absolute inset-0 z-10 flex flex-col items-center justify-center bg-white bg-opacity-95 rounded-card sticker-anim">
+                                    <div className="text-9xl mb-4 drop-shadow-lg">🌟</div>
+                                    <h3 className="text-5xl font-extrabold text-green-500 mb-2">ĐÚNG RỒI!</h3>
+                                    <p className="text-2xl font-bold text-gray-600">Em làm giỏi quá!</p>
+                                </div>
+                            )}
+                            
+                            {feedback === 'wrong' && (
+                                <div className="absolute inset-0 z-10 flex flex-col items-center justify-center bg-white bg-opacity-95 rounded-card sticker-anim">
+                                    <div className="text-9xl mb-4 drop-shadow-lg">😢</div>
+                                    <h3 className="text-5xl font-extrabold text-pinky mb-2">SAI MẤT RỒI!</h3>
+                                    <p className="text-2xl font-bold text-gray-600 mb-4">Lần sau em cẩn thận hơn nhé!</p>
+                                    {q.type !== 'match' && (
+                                        <div className="bg-yellow-100 border-2 border-yellow-400 p-3 rounded-xl text-xl font-bold text-primary">
+                                            Đáp án đúng: <span className="text-pinky">{q.answer}</span>
+                                        </div>
+                                    )}
+                                </div>
+                            )}
+                        </div>
+                    </div>
+                );
+            }
+
+            // GIAO DIỆN KẾT QUẢ
+            if (view === 'result') {
+                return (
+                    <div className="min-h-screen flex flex-col items-center justify-center p-4">
+                        <div className="bg-white p-10 md:p-14 rounded-card shadow-2xl text-center max-w-2xl w-full border-4 border-accent">
+                            <h2 className="text-5xl font-extrabold text-primary mb-8 drop-shadow-sm">KẾT QUẢ CỦA EM</h2>
+                            
+                            <div className="text-9xl mb-8 sticker-anim">
+                                {score === questions.length ? '🏆' : score >= questions.length / 2 ? '🎈' : '💪'}
+                            </div>
+                            
+                            <div className="text-3xl font-bold text-gray-600 mb-4">
+                                Số điểm đạt được:
+                            </div>
+                            <div className="text-6xl font-extrabold text-pinky mb-8">
+                                {score} / {questions.length}
+                            </div>
+                            
+                            <p className="text-2xl text-primary font-bold mb-10 bg-blue-50 p-4 rounded-2xl">
+                                {score === questions.length ? 'Tuyệt vời! Em đạt điểm tối đa rồi!' : 
+                                 score >= questions.length / 2 ? 'Làm tốt lắm, cố gắng thêm một xíu nữa nhé!' : 
+                                 'Đừng buồn, hãy ôn tập lại bài nhé!'}
+                            </p>
+                            
+                            {/* KHU VỰC LƯU ĐIỂM (ĐÃ CHỈNH SỬA) */}
+                            {(() => {
+                                const submitScore = async () => {
+                                    setIsSubmitting(true);
+                                    
+                                    // BẠN HÃY DÁN ĐƯỜNG LINK WEB APP TỪ BƯỚC 3 VÀO DÒNG DƯỚI ĐÂY:
+                                    const scriptURL = 'https://script.google.com/macros/s/AKfycbxn0YOYpgWnoLwJgxj51fuabJm46LG9fOxIDZpfJXiLihZvPPB1HcjdRGYHE_dqOijW/exec';
+                                    
+                                    const formData = new FormData();
+                                    formData.append('name', studentName);
+                                    formData.append('class', studentClass);
+                                    formData.append('score', score);
+                                    formData.append('total', questions.length);
+
+                                    try {
+                                        await fetch(scriptURL, { method: 'POST', body: formData, mode: 'no-cors' });
+                                        // Sử dụng no-cors sẽ không nhận được response body nhưng dữ liệu vẫn đẩy lên thành công
+                                        setSubmitSuccess(true);
+                                    } catch (error) {
+                                        alert('Lỗi kết nối, em thử lại nhé!');
+                                        console.error('Lỗi!', error.message);
+                                    } finally {
+                                        setIsSubmitting(false);
+                                    }
+                                };
+
+                                return !submitSuccess ? (
+                                    <div className="bg-gray-50 p-6 rounded-2xl mb-10 border-2 border-gray-200 w-full">
+                                        <h3 className="text-2xl font-bold text-primary mb-4 text-center">
+                                            Học sinh: <span className="text-pinky">{studentName}</span><br/>
+                                            Lớp: <span className="text-pinky">{studentClass}</span>
+                                        </h3>
+                                        <button 
+                                            onClick={submitScore}
+                                            disabled={isSubmitting}
+                                            className={`w-full text-white px-6 py-4 rounded-xl font-bold text-2xl transition-all ${isSubmitting ? 'bg-gray-400' : 'bg-green-500 hover:bg-green-600 bubble-btn'}`}
+                                        >
+                                            {isSubmitting ? 'Đang lưu...' : 'Lưu Điểm Của Em 📝'}
+                                        </button>
+                                    </div>
+                                ) : (
+                                    <div className="bg-green-100 border-2 border-green-500 text-green-700 p-4 rounded-2xl mb-10 font-bold text-xl w-full">
+                                        ✅ Đã lưu điểm thành công!
+                                    </div>
+                                );
+                            })()}
+                            {/* KẾT THÚC KHU VỰC LƯU ĐIỂM */}
+
+                            <div className="flex flex-col sm:flex-row gap-6 justify-center">
+                                <button 
+                                    onClick={() => setView('home')}
+                                    className="bg-gray-200 text-gray-700 px-8 py-4 rounded-full font-bold text-2xl bubble-btn hover:bg-gray-300"
+                                >
+                                    Về Trang Chủ
+                                </button>
+                                <button 
+                                    onClick={() => startQuiz()}
+                                    className="bg-accent text-primary px-8 py-4 rounded-full font-extrabold text-2xl bubble-btn"
+                                >
+                                    Làm Bài Khác 🚀
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                );
+            }
+        }
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
